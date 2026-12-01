@@ -23,28 +23,28 @@ public class BookService {
             throw new BusinessException(ErrorCode.ISBN_DUPLICATE, request.getIsbn());
         }
         Book savedBook = bookRepository.save(request.toEntity());
-        return BookDTO.BookResponse.fromEntity(savedBook);
+        return BookDTO.BookResponse.from(savedBook);
     }
 
     public List<BookDTO.BookResponse> getAllBooks() {
         return bookRepository.findAll().stream()
-                .map(BookDTO.BookResponse::fromEntity)
+                .map(BookDTO.BookResponse::from)
                 .toList();
     }
 
     public BookDTO.BookResponse getBookById(Long id) {
-        return BookDTO.BookResponse.fromEntity(getExistBook(id));
+        return BookDTO.BookResponse.from(getExistBook(id));
     }
 
     public BookDTO.BookResponse getBookByIsbn(String isbn) {
         Book book = bookRepository.findByIsbn(isbn)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Book", "ISBN", isbn));
-        return BookDTO.BookResponse.fromEntity(book);
+        return BookDTO.BookResponse.from(book);
     }
 
     public List<BookDTO.BookResponse> getBooksByAuthor(String author) {
         return bookRepository.findByAuthor(author).stream()
-                .map(BookDTO.BookResponse::fromEntity)
+                .map(BookDTO.BookResponse::from)
                 .toList();
     }
 
@@ -64,7 +64,7 @@ public class BookService {
         if (request.getPublishDate() != null) {
             existBook.setPublishDate(request.getPublishDate());
         }
-        return BookDTO.BookResponse.fromEntity(existBook);
+        return BookDTO.BookResponse.from(existBook);
     }
 
     @Transactional

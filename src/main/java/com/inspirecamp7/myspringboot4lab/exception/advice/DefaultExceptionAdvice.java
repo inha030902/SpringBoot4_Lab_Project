@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.TreeMap;
 
 @RestControllerAdvice
 @Slf4j
@@ -55,17 +55,17 @@ public class DefaultExceptionAdvice {
         return new ResponseEntity<>(result, HttpStatus.BAD_REQUEST);
     }
 
-    //@Valid 입력값 검증에 실패했을때 발생하는 오류 - 필드별 오류 메시지를 모아서 400으로 응답
+    //@Valid 입력값 검증에 실패했을때 발생하는 오류 - 필드별 오류 메시지를 errors(Map)에 담아서 400으로 응답
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    protected ResponseEntity<ErrorObject> handleException(MethodArgumentNotValidException e) {
-        String message = e.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                .sorted()
-                .collect(Collectors.joining(", "));
+    protected ResponseEntity<ValidationErrorObject> handleValidationExceptions(MethodArgumentNotValidException e) {
+        Map<String, String> errors = new TreeMap<>();
+        e.getBindingResult().getFieldErrors()
+                .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
 
-        ErrorObject errorObject = new ErrorObject();
+        ValidationErrorObject errorObject = new ValidationErrorObject();
         errorObject.setStatusCode(HttpStatus.BAD_REQUEST.value());
-        errorObject.setMessage(message);
+        errorObject.setMessage("입력값 검증에 실패했습니다");
+        errorObject.setErrors(errors);
 
         return new ResponseEntity<>(errorObject, HttpStatus.BAD_REQUEST);
     }

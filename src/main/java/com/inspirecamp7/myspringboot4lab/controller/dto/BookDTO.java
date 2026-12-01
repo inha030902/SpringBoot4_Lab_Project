@@ -80,7 +80,7 @@ public class BookDTO {
         private Integer price;
         private LocalDate publishDate;
 
-        public static BookResponse fromEntity(Book book) {
+        public static BookResponse from(Book book) {
             return BookResponse.builder()
                     .id(book.getId())
                     .title(book.getTitle())
