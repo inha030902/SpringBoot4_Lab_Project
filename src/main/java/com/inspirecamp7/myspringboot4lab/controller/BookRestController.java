@@ -28,7 +28,7 @@ public class BookRestController {
 
     // GET /api/books : 모든 도서 조회
     @GetMapping
-    public List<Book> getBooks() {
+    public List<Book> getAllBooks() {
         return bookRepository.findAll();
     }
 
@@ -47,9 +47,15 @@ public class BookRestController {
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Book", "ISBN", isbn));
     }
 
+    // GET /api/books/author/{author} : 저자명으로 도서 목록 조회
+    @GetMapping("/author/{author}")
+    public List<Book> getBooksByAuthor(@PathVariable String author) {
+        return bookRepository.findByAuthor(author);
+    }
+
     // PUT /api/books/{id} : 도서 정보 수정
     @PutMapping("/{id}")
-    public Book updateBook(@PathVariable Long id, @RequestBody Book bookDetail) {
+    public ResponseEntity<Book> updateBook(@PathVariable Long id, @RequestBody Book bookDetail) {
         Book book = getExistBook(id);
         bookRepository.findByIsbn(bookDetail.getIsbn())
                 .filter(other -> !other.getId().equals(id))
@@ -61,15 +67,15 @@ public class BookRestController {
         book.setIsbn(bookDetail.getIsbn());
         book.setPrice(bookDetail.getPrice());
         book.setPublishDate(bookDetail.getPublishDate());
-        return bookRepository.save(book);
+        return ResponseEntity.ok(bookRepository.save(book));
     }
 
-    // DELETE /api/books/{id} : 도서 삭제
+    // DELETE /api/books/{id} : 도서 삭제 - 성공하면 204 No Content
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteBook(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteBook(@PathVariable Long id) {
         Book book = getExistBook(id);
         bookRepository.delete(book);
-        return ResponseEntity.ok("ID = " + id + " Book이 삭제 되었습니다.");
+        return ResponseEntity.noContent().build();
     }
 
     private Book getExistBook(Long id) {
