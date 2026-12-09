@@ -1,7 +1,11 @@
 package com.inspirecamp7.myspringboot4lab.controller.dto;
 
 import com.inspirecamp7.myspringboot4lab.entity.Book;
-import jakarta.validation.constraints.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,84 +15,137 @@ import java.time.LocalDate;
 
 public class BookDTO {
 
-    // 도서 생성 요청 DTO
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
-    public static class BookCreateRequest {
-        @NotBlank(message = "제목은 필수 입력값입니다.")
-        @Size(max = 200, message = "제목은 200자를 넘을 수 없습니다.")
+    public static class Request {
+        @NotBlank(message = "Book title is required")
         private String title;
 
-        @NotBlank(message = "저자는 필수 입력값입니다.")
-        @Size(max = 100, message = "저자는 100자를 넘을 수 없습니다.")
+        @NotBlank(message = "Author name is required")
         private String author;
 
-        @NotBlank(message = "ISBN은 필수 입력값입니다.")
-        @Pattern(regexp = "^\\d{10}(\\d{3})?$", message = "ISBN은 숫자 10자리 또는 13자리여야 합니다.")
+        @NotBlank(message = "ISBN is required")
+        @Pattern(regexp = "^(?=(?:\\D*\\d){10}(?:(?:\\D*\\d){3})?$)[\\d-]+$",
+                message = "ISBN must be valid (10 or 13 digits, with or without hyphens)")
         private String isbn;
 
-        @NotNull(message = "가격은 필수 입력값입니다.")
-        @PositiveOrZero(message = "가격은 0 이상이어야 합니다.")
+        @PositiveOrZero(message = "Price must be positive or zero")
         private Integer price;
 
-        @NotNull(message = "출판일자는 필수 입력값입니다.")
+        @Past(message = "Publish date must be in the past")
         private LocalDate publishDate;
 
-        public Book toEntity() {
-            return Book.builder()
-                    .title(title)
-                    .author(author)
-                    .isbn(isbn)
-                    .price(price)
-                    .publishDate(publishDate)
-                    .build();
-        }
+        @Valid
+        private BookDetailDTO detailRequest;
     }
 
-    // 도서 수정 요청 DTO - 값이 들어온 필드만 수정하므로 모든 필드가 선택 입력이다
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
-    public static class BookUpdateRequest {
-        @Pattern(regexp = ".*\\S.*", message = "제목은 공백일 수 없습니다.")
-        @Size(max = 200, message = "제목은 200자를 넘을 수 없습니다.")
+    public static class BookDetailDTO {
+        private String description;
+        private String language;
+        private Integer pageCount;
+        private String publisher;
+        private String coverImageUrl;
+        private String edition;
+    }
+
+    // [선택] PATCH /api/books/{id} - Book 부분 수정용. 모든 필드가 선택 입력이고 null 이면 기존 값을 유지한다
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class PatchRequest {
+        @Pattern(regexp = ".*\\S.*", message = "Book title must not be blank")
         private String title;
 
-        @Pattern(regexp = ".*\\S.*", message = "저자는 공백일 수 없습니다.")
-        @Size(max = 100, message = "저자는 100자를 넘을 수 없습니다.")
+        @Pattern(regexp = ".*\\S.*", message = "Author name must not be blank")
         private String author;
 
-        @PositiveOrZero(message = "가격은 0 이상이어야 합니다.")
+        @Pattern(regexp = "^(?=(?:\\D*\\d){10}(?:(?:\\D*\\d){3})?$)[\\d-]+$",
+                message = "ISBN must be valid (10 or 13 digits, with or without hyphens)")
+        private String isbn;
+
+        @PositiveOrZero(message = "Price must be positive or zero")
         private Integer price;
 
+        @Past(message = "Publish date must be in the past")
         private LocalDate publishDate;
+
+        @Valid
+        private BookDetailPatchRequest detailRequest;
     }
 
-    // 클라이언트에게 반환하는 도서 정보 DTO
+    // [선택] PATCH /api/books/{id}/detail - BookDetail 부분 수정용
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
-    public static class BookResponse {
+    public static class BookDetailPatchRequest {
+        private String description;
+        private String language;
+
+        @PositiveOrZero(message = "Page count must be positive or zero")
+        private Integer pageCount;
+
+        private String publisher;
+        private String coverImageUrl;
+        private String edition;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class Response {
         private Long id;
         private String title;
         private String author;
         private String isbn;
         private Integer price;
         private LocalDate publishDate;
+        private BookDetailResponse detail;
 
-        public static BookResponse from(Book book) {
-            return BookResponse.builder()
+        public static Response fromEntity(Book book) {
+            BookDetailResponse detailResponse = book.getBookDetail() != null
+                    ? BookDetailResponse.builder()
+                        .id(book.getBookDetail().getId())
+                        .description(book.getBookDetail().getDescription())
+                        .language(book.getBookDetail().getLanguage())
+                        .pageCount(book.getBookDetail().getPageCount())
+                        .publisher(book.getBookDetail().getPublisher())
+                        .coverImageUrl(book.getBookDetail().getCoverImageUrl())
+                        .edition(book.getBookDetail().getEdition())
+                        .build()
+                    : null;
+
+            return Response.builder()
                     .id(book.getId())
                     .title(book.getTitle())
                     .author(book.getAuthor())
                     .isbn(book.getIsbn())
                     .price(book.getPrice())
                     .publishDate(book.getPublishDate())
+                    .detail(detailResponse)
                     .build();
         }
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class BookDetailResponse {
+        private Long id;
+        private String description;
+        private String language;
+        private Integer pageCount;
+        private String publisher;
+        private String coverImageUrl;
+        private String edition;
     }
 }
